@@ -1,1 +1,384 @@
-cGFja2FnZSBjb20uZXhhbXBsZS5pb3NjYWxjdWxhdG9yCgppbXBvcnQgYW5kcm9pZC5vcy5CdW5kbGUKaW1wb3J0IGFuZHJvaWR4LmFjdGl2aXR5LkNvbXBvbmVudEFjdGl2aXR5CmltcG9ydCBhbmRyb2lkeC5hY3Rpdml0eS5jb21wb3NlLnNldENvbnRlbnQKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5iYWNrZ3JvdW5kCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24uY2xpY2thYmxlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24uZ2VzdHVyZXMuZGV0ZWN0SG9yaXpvbnRhbERyYWdHZXN0dXJlcwppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5BcnJhbmdlbWVudAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5Cb3gKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuQ29sdW1uCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24ubGF5b3V0LlJvdwppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5maWxsTWF4U2l6ZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxheW91dC5maWxsTWF4V2lkdGgKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuYXNwZWN0UmF0aW8KaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQucGFkZGluZwppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLnNoYXBlLkNpcmNsZVNoYXBlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb24uc2hhcGUuUm91bmRlZENvcm5lclNoYXBlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLm1hdGVyaWFsMy5NYXRlcmlhbFRoZW1lCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLm1hdGVyaWFsMy5UZXh0CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLm1hdGVyaWFsMy5kYXJrQ29sb3JTY2hlbWUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UucnVudGltZS5Db21wb3NhYmxlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuZ2V0VmFsdWUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UucnVudGltZS5tdXRhYmxlU3RhdGVPZgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLnJlbWVtYmVyCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuc2V0VmFsdWUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkuQWxpZ25tZW50CmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLk1vZGlmaWVyCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLmRyYXcuY2xpcAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5ncmFwaGljcy5Db2xvcgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5pbnB1dC5wb2ludGVyLnBvaW50ZXJJbnB1dAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS50ZXh0LmZvbnQuRm9udFdlaWdodAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS50ZXh0LnN0eWxlLlRleHRBbGlnbgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS51bml0LmRwCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnVpLnVuaXQuc3AKaW1wb3J0IGphdmEubWF0aC5CaWdEZWNpbWFsCmltcG9ydCBqYXZhLm1hdGguUm91bmRpbmdNb2RlCgpwcml2YXRlIHZhbCBPcmFuZ2UgPSBDb2xvcigweEZGRkY5RjBBKQpwcml2YXRlIHZhbCBMaWdodEdyYXkgPSBDb2xvcigweEZGQTVBNUE1KQpwcml2YXRlIHZhbCBEYXJrR3JheSA9IENvbG9yKDB4RkYzMzMzMzMpCnByaXZhdGUgdmFsIEJsYWNrID0gQ29sb3IuQmxhY2sKcHJpdmF0ZSB2YWwgV2hpdGUgPSBDb2xvci5XaGl0ZQoKY2xhc3MgTWFpbkFjdGl2aXR5IDogQ29tcG9uZW50QWN0aXZpdHkoKSB7CiAgICBvdmVycmlkZSBmdW4gb25DcmVhdGUoc2F2ZWRJbnN0YW5jZVN0YXRlOiBCdW5kbGU/KSB7CiAgICAgICAgc3VwZXIub25DcmVhdGUoc2F2ZWRJbnN0YW5jZVN0YXRlKQogICAgICAgIHNldENvbnRlbnQgewogICAgICAgICAgICBNYXRlcmlhbFRoZW1lKAogICAgICAgICAgICAgICAgY29sb3JTY2hlbWUgPSBkYXJrQ29sb3JTY2hlbWUoYmFja2dyb3VuZCA9IEJsYWNrLCBzdXJmYWNlID0gQmxhY2spCiAgICAgICAgICAgICkgewogICAgICAgICAgICAgICAgdmFyIHNjcmVlbiBieSByZW1lbWJlciB7IG11dGFibGVTdGF0ZU9mKCJjYWxjIikgfQogICAgICAgICAgICAgICAgaWYgKHNjcmVlbiA9PSAiY2FsYyIpIHsKICAgICAgICAgICAgICAgICAgICBDYWxjdWxhdG9yU2NyZWVuKG9uT3BlbkNvbnZlcnRlciA9IHsgc2NyZWVuID0gImNvbnZlcnRlciIgfSkKICAgICAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICAgICAgQ29udmVydGVyU2NyZWVuKG9uQmFjayA9IHsgc2NyZWVuID0gImNhbGMiIH0pCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9Cn0KCi8qKiBpT1Mg5Z+65pys6K6h566X5Zmo77ya5LuO5bem5Yiw5Y+z56uL5Y2z5omn6KGM77yM5LiN5oyJ5pWw5a2m5LyY5YWI57qn44CCICovCmNsYXNzIENhbGNTdGF0ZSB7CiAgICB2YXIgZGlzcGxheSBieSBtdXRhYmxlU3RhdGVPZigiMCIpCiAgICBwcml2YXRlIHZhciBhY2N1bXVsYXRvcjogRG91YmxlPyA9IG51bGwKICAgIHByaXZhdGUgdmFyIHBlbmRpbmdPcDogQ2hhcj8gPSBudWxsCiAgICB2YXIgd2FpdGluZ0Zvck9wZXJhbmQgYnkgbXV0YWJsZVN0YXRlT2YoZmFsc2UpCiAgICBwcml2YXRlIHZhciBsYXN0T3A6IENoYXI/ID0gbnVsbAogICAgcHJpdmF0ZSB2YXIgbGFzdE9wZXJhbmQ6IERvdWJsZT8gPSBudWxsCiAgICBwcml2YXRlIHZhciBlcnJvciBieSBtdXRhYmxlU3RhdGVPZihmYWxzZSkKCiAgICBmdW4gaW5wdXREaWdpdChkOiBDaGFyKSB7CiAgICAgICAgaWYgKGVycm9yKSBjbGVhcigpCiAgICAgICAgaWYgKHdhaXRpbmdGb3JPcGVyYW5kKSB7CiAgICAgICAgICAgIGRpc3BsYXkgPSBkLnRvU3RyaW5nKCkKICAgICAgICAgICAgd2FpdGluZ0Zvck9wZXJhbmQgPSBmYWxzZQogICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgIGlmIChkaXNwbGF5ID09ICIwIikgewogICAgICAgICAgICAgICAgZGlzcGxheSA9IGQudG9TdHJpbmcoKQogICAgICAgICAgICB9IGVsc2UgaWYgKGRpc3BsYXkgPT0gIi0wIikgewogICAgICAgICAgICAgICAgZGlzcGxheSA9ICItJGQiCiAgICAgICAgICAgIH0gZWxzZSBpZiAoZGlzcGxheS5jb3VudCB7IGl0LmlzRGlnaXQoKSB9IDwgMTIpIHsKICAgICAgICAgICAgICAgIGRpc3BsYXkgKz0gZAogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQoKICAgIGZ1biBpbnB1dERvdCgpIHsKICAgICAgICBpZiAoZXJyb3IpIGNsZWFyKCkKICAgICAgICBpZiAod2FpdGluZ0Zvck9wZXJhbmQpIHsKICAgICAgICAgICAgZGlzcGxheSA9ICIwLiIKICAgICAgICAgICAgd2FpdGluZ0Zvck9wZXJhbmQgPSBmYWxzZQogICAgICAgIH0gZWxzZSBpZiAoIWRpc3BsYXkuY29udGFpbnMoIi4iKSkgewogICAgICAgICAgICBkaXNwbGF5ICs9ICIuIgogICAgICAgIH0KICAgIH0KCiAgICBmdW4gdG9nZ2xlU2lnbigpIHsKICAgICAgICBpZiAoZXJyb3IgfHwgZGlzcGxheSA9PSAiMCIpIHJldHVybgogICAgICAgIGRpc3BsYXkgPSBpZiAoZGlzcGxheS5zdGFydHNXaXRoKCItIikpIGRpc3BsYXkuZHJvcCgxKSBlbHNlICItJGRpc3BsYXkiCiAgICB9CgogICAgZnVuIHBlcmNlbnQoKSB7CiAgICAgICAgaWYgKGVycm9yKSByZXR1cm4KICAgICAgICB2YWwgdiA9IGRpc3BsYXkudG9Eb3VibGVPck51bGwoKSA/OiByZXR1cm4KICAgICAgICBkaXNwbGF5ID0gZm9ybWF0TnVtYmVyKHYgLyAxMDAuMCkKICAgICAgICB3YWl0aW5nRm9yT3BlcmFuZCA9IHRydWUKICAgIH0KCiAgICBmdW4gc2V0T3BlcmF0b3Iob3A6IENoYXIpIHsKICAgICAgICBpZiAoZXJyb3IpIHJldHVybgogICAgICAgIHZhbCBjdXJyZW50ID0gZGlzcGxheS50b0RvdWJsZU9yTnVsbCgpID86IHJldHVybgogICAgICAgIGlmIChwZW5kaW5nT3AgIT0gbnVsbCAmJiAhd2FpdGluZ0Zvck9wZXJhbmQpIHsKICAgICAgICAgICAgdmFsIHJlc3VsdCA9IGFwcGx5T3AocGVuZGluZ09wISEsIGFjY3VtdWxhdG9yID86IDAuMCwgY3VycmVudCkKICAgICAgICAgICAgaWYgKHJlc3VsdC5pc05hTigpIHx8IHJlc3VsdC5pc0luZmluaXRlKCkpIHsKICAgICAgICAgICAgICAgIGRpc3BsYXkgPSAi6ZSZ6K+vIgogICAgICAgICAgICAgICAgZXJyb3IgPSB0cnVlCiAgICAgICAgICAgICAgICBwZW5kaW5nT3AgPSBudWxsCiAgICAgICAgICAgICAgICByZXR1cm4KICAgICAgICAgICAgfQogICAgICAgICAgICBhY2N1bXVsYXRvciA9IHJlc3VsdAogICAgICAgICAgICBkaXNwbGF5ID0gZm9ybWF0TnVtYmVyKHJlc3VsdCkKICAgICAgICB9IGVsc2UgaWYgKHBlbmRpbmdPcCA9PSBudWxsKSB7CiAgICAgICAgICAgIGFjY3VtdWxhdG9yID0gY3VycmVudAogICAgICAgIH0KICAgICAgICBwZW5kaW5nT3AgPSBvcAogICAgICAgIHdhaXRpbmdGb3JPcGVyYW5kID0gdHJ1ZQogICAgICAgIGxhc3RPcCA9IG51bGwKICAgICAgICBsYXN0T3BlcmFuZCA9IG51bGwKICAgIH0KCiAgICBmdW4gZXF1YWxzKCkgewogICAgICAgIGlmIChlcnJvcikgcmV0dXJuCiAgICAgICAgaWYgKHBlbmRpbmdPcCAhPSBudWxsKSB7CiAgICAgICAgICAgIHZhbCBhID0gYWNjdW11bGF0b3IgPzogcmV0dXJuCiAgICAgICAgICAgIHZhbCBiID0gZGlzcGxheS50b0RvdWJsZU9yTnVsbCgpID86IHJldHVybgogICAgICAgICAgICB2YWwgcmVzdWx0ID0gYXBwbHlPcChwZW5kaW5nT3AhISwgYSwgYikKICAgICAgICAgICAgaWYgKHJlc3VsdC5pc05hTigpIHx8IHJlc3VsdC5pc0luZmluaXRlKCkpIHsKICAgICAgICAgICAgICAgIGRpc3BsYXkgPSAi6ZSZ6K+vIgogICAgICAgICAgICAgICAgZXJyb3IgPSB0cnVlCiAgICAgICAgICAgICAgICBwZW5kaW5nT3AgPSBudWxsCiAgICAgICAgICAgICAgICByZXR1cm4KICAgICAgICAgICAgfQogICAgICAgICAgICBkaXNwbGF5ID0gZm9ybWF0TnVtYmVyKHJlc3VsdCkKICAgICAgICAgICAgbGFzdE9wID0gcGVuZGluZ09wCiAgICAgICAgICAgIGxhc3RPcGVyYW5kID0gYgogICAgICAgICAgICBhY2N1bXVsYXRvciA9IHJlc3VsdAogICAgICAgICAgICBwZW5kaW5nT3AgPSBudWxsCiAgICAgICAgICAgIHdhaXRpbmdGb3JPcGVyYW5kID0gdHJ1ZQogICAgICAgIH0gZWxzZSBpZiAobGFzdE9wICE9IG51bGwgJiYgbGFzdE9wZXJhbmQgIT0gbnVsbCkgewogICAgICAgICAgICB2YWwgYSA9IGRpc3BsYXkudG9Eb3VibGVPck51bGwoKSA/OiByZXR1cm4KICAgICAgICAgICAgdmFsIHJlc3VsdCA9IGFwcGx5T3AobGFzdE9wISEsIGEsIGxhc3RPcGVyYW5kISEpCiAgICAgICAgICAgIGlmIChyZXN1bHQuaXNOYU4oKSB8fCByZXN1bHQuaXNJbmZpbml0ZSgpKSB7CiAgICAgICAgICAgICAgICBkaXNwbGF5ID0gIumUmeivryIKICAgICAgICAgICAgICAgIGVycm9yID0gdHJ1ZQogICAgICAgICAgICAgICAgcmV0dXJuCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZGlzcGxheSA9IGZvcm1hdE51bWJlcihyZXN1bHQpCiAgICAgICAgICAgIGFjY3VtdWxhdG9yID0gcmVzdWx0CiAgICAgICAgICAgIHdhaXRpbmdGb3JPcGVyYW5kID0gdHJ1ZQogICAgICAgIH0KICAgIH0KCiAgICBmdW4gY2xlYXIoKSB7CiAgICAgICAgZGlzcGxheSA9ICIwIgogICAgICAgIGFjY3VtdWxhdG9yID0gbnVsbAogICAgICAgIHBlbmRpbmdPcCA9IG51bGwKICAgICAgICB3YWl0aW5nRm9yT3BlcmFuZCA9IGZhbHNlCiAgICAgICAgbGFzdE9wID0gbnVsbAogICAgICAgIGxhc3RPcGVyYW5kID0gbnVsbAogICAgICAgIGVycm9yID0gZmFsc2UKICAgIH0KCiAgICAvKiog5Zyo5pi+56S65Yy65bem5ruR5Yig6Zmk5LiA5L2N77yIaU9TIOaJi+WKv++8ieOAgiAqLwogICAgZnVuIGJhY2tzcGFjZSgpIHsKICAgICAgICBpZiAoZXJyb3IpIHsKICAgICAgICAgICAgY2xlYXIoKQogICAgICAgICAgICByZXR1cm4KICAgICAgICB9CiAgICAgICAgaWYgKHdhaXRpbmdGb3JPcGVyYW5kKSByZXR1cm4KICAgICAgICBkaXNwbGF5ID0gd2hlbiB7CiAgICAgICAgICAgIGRpc3BsYXkubGVuZ3RoIDw9IDEgLT4gIjAiCiAgICAgICAgICAgIGRpc3BsYXkubGVuZ3RoID09IDIgJiYgZGlzcGxheS5zdGFydHNXaXRoKCItIikgLT4gIjAiCiAgICAgICAgICAgIGVsc2UgLT4gZGlzcGxheS5kcm9wTGFzdCgxKS5sZXQgeyBpZiAoaXQgPT0gIi0iIHx8IGl0LmlzRW1wdHkoKSkgIjAiIGVsc2UgaXQgfQogICAgICAgIH0KICAgIH0KCiAgICBmdW4gaXNBY3RpdmVPcGVyYXRvcihvcDogQ2hhcik6IEJvb2xlYW4gPQogICAgICAgIHBlbmRpbmdPcCA9PSBvcCAmJiB3YWl0aW5nRm9yT3BlcmFuZCAmJiAhZXJyb3IKCiAgICBwcml2YXRlIGZ1biBhcHBseU9wKG9wOiBDaGFyLCBhOiBEb3VibGUsIGI6IERvdWJsZSk6IERvdWJsZSA9IHdoZW4gKG9wKSB7CiAgICAgICAgJysnIC0+IGEgKyBiCiAgICAgICAgJy0nIC0+IGEgLSBiCiAgICAgICAgJ8OXJyAtPiBhICogYgogICAgICAgICfDtycgLT4gaWYgKGIgPT0gMC4wKSBEb3VibGUuTmFOIGVsc2UgYSAvIGIKICAgICAgICBlbHNlIC0+IGIKICAgIH0KfQoKLyoqIGlPUyDpo47moLzmlbDlrZfmoLzlvI/ljJbvvJrmnIDlpJogOSDkvY3mnInmlYjmlbDlrZfvvIzotoXplb/nlKjnp5HlraborqHmlbDms5XjgIIgKi8KZnVuIGZvcm1hdE51bWJlcih2OiBEb3VibGUpOiBTdHJpbmcgewogICAgaWYgKHYuaXNOYU4oKSB8fCB2LmlzSW5maW5pdGUoKSkgcmV0dXJuICLplJnor68iCiAgICBpZiAodiA9PSAwLjApIHJldHVybiAiMCIKICAgIHZhbCBiZCA9IEJpZ0RlY2ltYWwodikuc2V0U2NhbGUoMTAsIFJvdW5kaW5nTW9kZS5IQUxGX1VQKS5zdHJpcFRyYWlsaW5nWmVyb3MoKQogICAgdmFsIHBsYWluID0gYmQudG9QbGFpblN0cmluZygpCiAgICB2YWwgZGlnaXRzID0gcGxhaW4uY291bnQgeyBpdC5pc0RpZ2l0KCkgfQogICAgaWYgKGRpZ2l0cyA8PSA5KSByZXR1cm4gcGxhaW4KICAgIHZhbCByYXcgPSBTdHJpbmcuZm9ybWF0KGphdmEudXRpbC5Mb2NhbGUuVVMsICIlLjhlIiwgdikKICAgIHZhbCBwYXJ0cyA9IHJhdy5zcGxpdCgiZSIpCiAgICB2YWwgbWFudGlzc2EgPSBwYXJ0c1swXS50cmltRW5kKCcwJykudHJpbUVuZCgnLicpCiAgICB2YWwgZXhwID0gcGFydHNbMV0udG9JbnQoKQogICAgcmV0dXJuIG1hbnRpc3NhICsgImUiICsgKGlmIChleHAgPj0gMCkgIisiIGVsc2UgIiIpICsgZXhwCn0KCkBDb21wb3NhYmxlCmZ1biBDYWxjdWxhdG9yU2NyZWVuKG9uT3BlbkNvbnZlcnRlcjogKCkgLT4gVW5pdCkgewogICAgdmFsIGNhbGMgPSByZW1lbWJlciB7IENhbGNTdGF0ZSgpIH0KICAgIHZhbCBmb250U2l6ZSA9IHdoZW4gewogICAgICAgIGNhbGMuZGlzcGxheS5sZW5ndGggPD0gNiAtPiA3Ni5zcAogICAgICAgIGNhbGMuZGlzcGxheS5sZW5ndGggPD0gOSAtPiA2MC5zcAogICAgICAgIGVsc2UgLT4gNDQuc3AKICAgIH0KICAgIENvbHVtbigKICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyCiAgICAgICAgICAgIC5maWxsTWF4U2l6ZSgpCiAgICAgICAgICAgIC5iYWNrZ3JvdW5kKEJsYWNrKQogICAgICAgICAgICAucGFkZGluZyhob3Jpem9udGFsID0gMTYuZHAsIHZlcnRpY2FsID0gOC5kcCkKICAgICkgewogICAgICAgIC8vIOaYvuekuuWMuu+8muW3pua7keWIoOmZpOS4gOS9jQogICAgICAgIEJveCgKICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllcgogICAgICAgICAgICAgICAgLndlaWdodCgxZikKICAgICAgICAgICAgICAgIC5maWxsTWF4V2lkdGgoKQogICAgICAgICAgICAgICAgLnBvaW50ZXJJbnB1dChVbml0KSB7CiAgICAgICAgICAgICAgICAgICAgZGV0ZWN0SG9yaXpvbnRhbERyYWdHZXN0dXJlcyB7IF8sIGRyYWdBbW91bnQgLT4KICAgICAgICAgICAgICAgICAgICAgICAgaWYgKGRyYWdBbW91bnQgPCAtMjBmKSBjYWxjLmJhY2tzcGFjZSgpCiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgY29udGVudEFsaWdubWVudCA9IEFsaWdubWVudC5Cb3R0b21FbmQKICAgICAgICApIHsKICAgICAgICAgICAgVGV4dCgKICAgICAgICAgICAgICAgIHRleHQgPSBjYWxjLmRpc3BsYXksCiAgICAgICAgICAgICAgICBjb2xvciA9IFdoaXRlLAogICAgICAgICAgICAgICAgZm9udFNpemUgPSBmb250U2l6ZSwKICAgICAgICAgICAgICAgIGZvbnRXZWlnaHQgPSBGb250V2VpZ2h0LkxpZ2h0LAogICAgICAgICAgICAgICAgbWF4TGluZXMgPSAxLAogICAgICAgICAgICAgICAgdGV4dEFsaWduID0gVGV4dEFsaWduLkVuZCwKICAgICAgICAgICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIKICAgICAgICAgICAgICAgICAgICAuZmlsbE1heFdpZHRoKCkKICAgICAgICAgICAgICAgICAgICAucGFkZGluZyhib3R0b20gPSA4LmRwKQogICAgICAgICAgICApCiAgICAgICAgfQogICAgICAgIC8vIOesrOS4gOihjAogICAgICAgIFJvdygKICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllci5maWxsTWF4V2lkdGgoKSwKICAgICAgICAgICAgaG9yaXpvbnRhbEFycmFuZ2VtZW50ID0gQXJyYW5nZW1lbnQuc3BhY2VkQnkoMTIuZHApCiAgICAgICAgKSB7CiAgICAgICAgICAgIENhbGNCdXR0b24oIkFDIiwgTGlnaHRHcmF5LCBCbGFjaywgTW9kaWZpZXIud2VpZ2h0KDFmKSkgeyBjYWxjLmNsZWFyKCkgfQogICAgICAgICAgICBDYWxjQnV0dG9uKCIrLy0iLCBMaWdodEdyYXksIEJsYWNrLCBNb2RpZmllci53ZWlnaHQoMWYpKSB7IGNhbGMudG9nZ2xlU2lnbigpIH0KICAgICAgICAgICAgQ2FsY0J1dHRvbigiJSIsIExpZ2h0R3JheSwgQmxhY2ssIE1vZGlmaWVyLndlaWdodCgxZikpIHsgY2FsYy5wZXJjZW50KCkgfQogICAgICAgICAgICBPcEJ1dHRvbigiw7ciLCBjYWxjLCBNb2RpZmllci53ZWlnaHQoMWYpKSB7IGNhbGMuc2V0T3BlcmF0b3IoJ8O3JykgfQogICAgICAgIH0KICAgICAgICBSb3coCiAgICAgICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIKICAgICAgICAgICAgICAgIC5maWxsTWF4V2lkdGgoKQogICAgICAgICAgICAgICAgLnBhZGRpbmcodG9wID0gMTIuZHApLAogICAgICAgICAgICBob3Jpem9udGFsQXJyYW5nZW1lbnQgPSBBcnJhbmdlbWVudC5zcGFjZWRCeSgxMi5kcCkKICAgICAgICApIHsKICAgICAgICAgICAgQ2FsY0J1dHRvbigiNyIsIERhcmtHcmF5LCBXaGl0ZSwgTW9kaWZpZXIud2VpZ2h0KDFmKSkgeyBjYWxjLmlucHV0RGlnaXQoJzcnKSB9CiAgICAgICAgICAgIENhbGNCdXR0b24oIjgiLCBEYXJrR3JheSwgV2hpdGUsIE1vZGlmaWVyLndlaWdodCgxZikpIHsgY2FsYy5pbnB1dERpZ2l0KCc4JykgfQogICAgICAgICAgICBDYWxjQnV0dG9uKCI5IiwgRGFya0dyYXksIFdoaXRlLCBNb2RpZmllci53ZWlnaHQoMWYpKSB7IGNhbGMuaW5wdXREaWdpdCgnOScpIH0KICAgICAgICAgICAgT3BCdXR0b24oIsOXIiwgY2FsYywgTW9kaWZpZXIud2VpZ2h0KDFmKSkgeyBjYWxjLnNldE9wZXJhdG9yKCfDlycpIH0KICAgICAgICB9CiAgICAgICAgUm93KAogICAgICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyCiAgICAgICAgICAgICAgICAuZmlsbE1heFdpZHRoKCkKICAgICAgICAgICAgICAgIC5wYWRkaW5nKHRvcCA9IDEyLmRwKSwKICAgICAgICAgICAgaG9yaXpvbnRhbEFycmFuZ2VtZW50ID0gQXJyYW5nZW1lbnQuc3BhY2VkQnkoMTIuZHApCiAgICAgICAgKSB7CiAgICAgICAgICAgIENhbGNCdXR0b24oIjQiLCBEYXJrR3JheSwgV2hpdGUsIE1vZGlmaWVyLndlaWdodCgxZikpIHsgY2FsYy5pbnB1dERpZ2l0KCc0JykgfQogICAgICAgICAgICBDYWxjQnV0dG9uKCI1IiwgRGFya0dyYXksIFdoaXRlLCBNb2RpZmllci53ZWlnaHQoMWYpKSB7IGNhbGMuaW5wdXREaWdpdCgnNScpIH0KICAgICAgICAgICAgQ2FsY0J1dHRvbigiNiIsIERhcmtHcmF5LCBXaGl0ZSwgTW9kaWZpZXIud2VpZ2h0KDFmKSkgeyBjYWxjLmlucHV0RGlnaXQoJzYnKSB9CiAgICAgICAgICAgIE9wQnV0dG9uKCLiiJIiLCBjYWxjLCBNb2RpZmllci53ZWlnaHQoMWYpLCBvcCA9ICctJykgeyBjYWxjLnNldE9wZXJhdG9yKCctJykgfQogICAgICAgIH0KICAgICAgICBSb3coCiAgICAgICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIKICAgICAgICAgICAgICAgIC5maWxsTWF4V2lkdGgoKQogICAgICAgICAgICAgICAgLnBhZGRpbmcodG9wID0gMTIuZHApLAogICAgICAgICAgICBob3Jpem9udGFsQXJyYW5nZW1lbnQgPSBBcnJhbmdlbWVudC5zcGFjZWRCeSgxMi5kcCkKICAgICAgICApIHsKICAgICAgICAgICAgQ2FsY0J1dHRvbigiMSIsIERhcmtHcmF5LCBXaGl0ZSwgTW9kaWZpZXIud2VpZ2h0KDFmKSkgeyBjYWxjLmlucHV0RGlnaXQoJzEnKSB9CiAgICAgICAgICAgIENhbGNCdXR0b24oIjIiLCBEYXJrR3JheSwgV2hpdGUsIE1vZGlmaWVyLndlaWdodCgxZikpIHsgY2FsYy5pbnB1dERpZ2l0KCcyJykgfQogICAgICAgICAgICBDYWxjQnV0dG9uKCIzIiwgRGFya0dyYXksIFdoaXRlLCBNb2RpZmllci53ZWlnaHQoMWYpKSB7IGNhbGMuaW5wdXREaWdpdCgnMycpIH0KICAgICAgICAgICAgT3BCdXR0b24oIisiLCBjYWxjLCBNb2RpZmllci53ZWlnaHQoMWYpKSB7IGNhbGMuc2V0T3BlcmF0b3IoJysnKSB9CiAgICAgICAgfQogICAgICAgIFJvdygKICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllcgogICAgICAgICAgICAgICAgLmZpbGxNYXhXaWR0aCgpCiAgICAgICAgICAgICAgICAucGFkZGluZyh0b3AgPSAxMi5kcCksCiAgICAgICAgICAgIGhvcml6b250YWxBcnJhbmdlbWVudCA9IEFycmFuZ2VtZW50LnNwYWNlZEJ5KDEyLmRwKQogICAgICAgICkgewogICAgICAgICAgICAvLyAwIOmUruWPjOWAjeWuve+8jOiNr+S4uOW9ogogICAgICAgICAgICBCb3goCiAgICAgICAgICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyCiAgICAgICAgICAgICAgICAgICAgLndlaWdodCgyZikKICAgICAgICAgICAgICAgICAgICAuYXNwZWN0UmF0aW8oMi4wNWYpCiAgICAgICAgICAgICAgICAgICAgLmNsaXAoUm91bmRlZENvcm5lclNoYXBlKDUwKSkKICAgICAgICAgICAgICAgICAgICAuYmFja2dyb3VuZChEYXJrR3JheSkKICAgICAgICAgICAgICAgICAgICAuY2xpY2thYmxlIHsgY2FsYy5pbnB1dERpZ2l0KCcwJykgfSwKICAgICAgICAgICAgICAgIGNvbnRlbnRBbGlnbm1lbnQgPSBBbGlnbm1lbnQuQ2VudGVyU3RhcnQKICAgICAgICAgICAgKSB7CiAgICAgICAgICAgICAgICBUZXh0KAogICAgICAgICAgICAgICAgICAgIHRleHQgPSAiMCIsCiAgICAgICAgICAgICAgICAgICAgY29sb3IgPSBXaGl0ZSwKICAgICAgICAgICAgICAgICAgICBmb250U2l6ZSA9IDMwLnNwLAogICAgICAgICAgICAgICAgICAgIG1vZGlmaWVyID0gTW9kaWZpZXIucGFkZGluZyhzdGFydCA9IDI4LmRwKQogICAgICAgICAgICAgICAgKQogICAgICAgICAgICB9CiAgICAgICAgICAgIENhbGNCdXR0b24oIi4iLCBEYXJrR3JheSwgV2hpdGUsIE1vZGlmaWVyLndlaWdodCgxZikpIHsgY2FsYy5pbnB1dERvdCgpIH0KICAgICAgICAgICAgQ2FsY0J1dHRvbigiPSIsIE9yYW5nZSwgV2hpdGUsIE1vZGlmaWVyLndlaWdodCgxZikpIHsgY2FsYy5lcXVhbHMoKSB9CiAgICAgICAgfQogICAgICAgIC8vIOW6lemDqO+8mui0p+W4geaNoueul+WFpeWPo++8iOWDjyBpT1MgMTgg5bem5LiL6KeS55qE5o2i566X5Zu+5qCH77yJCiAgICAgICAgUm93KAogICAgICAgICAgICBtb2RpZmllciA9IE1vZGlmaWVyCiAgICAgICAgICAgICAgICAuZmlsbE1heFdpZHRoKCkKICAgICAgICAgICAgICAgIC5wYWRkaW5nKHRvcCA9IDE2LmRwKSwKICAgICAgICAgICAgaG9yaXpvbnRhbEFycmFuZ2VtZW50ID0gQXJyYW5nZW1lbnQuU3RhcnQsCiAgICAgICAgICAgIHZlcnRpY2FsQWxpZ25tZW50ID0gQWxpZ25tZW50LkNlbnRlclZlcnRpY2FsbHkKICAgICAgICApIHsKICAgICAgICAgICAgQm94KAogICAgICAgICAgICAgICAgbW9kaWZpZXIgPSBNb2RpZmllcgogICAgICAgICAgICAgICAgICAgIC5jbGlwKENpcmNsZVNoYXBlKQogICAgICAgICAgICAgICAgICAgIC5iYWNrZ3JvdW5kKERhcmtHcmF5KQogICAgICAgICAgICAgICAgICAgIC5jbGlja2FibGUgeyBvbk9wZW5Db252ZXJ0ZXIoKSB9CiAgICAgICAgICAgICAgICAgICAgLnBhZGRpbmcoaG9yaXpvbnRhbCA9IDE4LmRwLCB2ZXJ0aWNhbCA9IDEwLmRwKSwKICAgICAgICAgICAgICAgIGNvbnRlbnRBbGlnbm1lbnQgPSBBbGlnbm1lbnQuQ2VudGVyCiAgICAgICAgICAgICkgewogICAgICAgICAgICAgICAgVGV4dCh0ZXh0ID0gIuKHhCDotKfluIHmjaLnrpciLCBjb2xvciA9IFdoaXRlLCBmb250U2l6ZSA9IDE2LnNwKQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQp9CgpAQ29tcG9zYWJsZQpmdW4gQ2FsY0J1dHRvbigKICAgIGxhYmVsOiBTdHJpbmcsCiAgICBiZzogQ29sb3IsCiAgICBmZzogQ29sb3IsCiAgICBtb2RpZmllcjogTW9kaWZpZXIgPSBNb2RpZmllciwKICAgIG9uQ2xpY2s6ICgpIC0+IFVuaXQKKSB7CiAgICBCb3goCiAgICAgICAgbW9kaWZpZXIgPSBtb2RpZmllcgogICAgICAgICAgICAuYXNwZWN0UmF0aW8oMWYpCiAgICAgICAgICAgIC5jbGlwKENpcmNsZVNoYXBlKQogICAgICAgICAgICAuYmFja2dyb3VuZChiZykKICAgICAgICAgICAgLmNsaWNrYWJsZShvbkNsaWNrID0gb25DbGljayksCiAgICAgICAgY29udGVudEFsaWdubWVudCA9IEFsaWdubWVudC5DZW50ZXIKICAgICkgewogICAgICAgIFRleHQodGV4dCA9IGxhYmVsLCBjb2xvciA9IGZnLCBmb250U2l6ZSA9IDMwLnNwKQogICAgfQp9CgpAQ29tcG9zYWJsZQpmdW4gT3BCdXR0b24oCiAgICBsYWJlbDogU3RyaW5nLAogICAgY2FsYzogQ2FsY1N0YXRlLAogICAgbW9kaWZpZXI6IE1vZGlmaWVyID0gTW9kaWZpZXIsCiAgICBvcDogQ2hhciA9IGxhYmVsLmZpcnN0KCksCiAgICBvbkNsaWNrOiAoKSAtPiBVbml0CikgewogICAgdmFsIGFjdGl2ZSA9IGNhbGMuaXNBY3RpdmVPcGVyYXRvcihvcCkKICAgIEJveCgKICAgICAgICBtb2RpZmllciA9IG1vZGlmaWVyCiAgICAgICAgICAgIC5hc3BlY3RSYXRpbygxZikKICAgICAgICAgICAgLmNsaXAoQ2lyY2xlU2hhcGUpCiAgICAgICAgICAgIC5iYWNrZ3JvdW5kKGlmIChhY3RpdmUpIFdoaXRlIGVsc2UgT3JhbmdlKQogICAgICAgICAgICAuY2xpY2thYmxlKG9uQ2xpY2sgPSBvbkNsaWNrKSwKICAgICAgICBjb250ZW50QWxpZ25tZW50ID0gQWxpZ25tZW50LkNlbnRlcgogICAgKSB7CiAgICAgICAgVGV4dCh0ZXh0ID0gbGFiZWwsIGNvbG9yID0gaWYgKGFjdGl2ZSkgT3JhbmdlIGVsc2UgV2hpdGUsIGZvbnRTaXplID0gMzIuc3ApCiAgICB9Cn0K
+package com.example.ioscalculator
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.math.BigDecimal
+import java.math.RoundingMode
+
+private val Orange = Color(0xFFFF9F0A)
+private val LightGray = Color(0xFFA5A5A5)
+private val DarkGray = Color(0xFF333333)
+private val Black = Color.Black
+private val White = Color.White
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme(
+                colorScheme = darkColorScheme(background = Black, surface = Black)
+            ) {
+                var screen by remember { mutableStateOf("calc") }
+                if (screen == "calc") {
+                    CalculatorScreen(onOpenConverter = { screen = "converter" })
+                } else {
+                    ConverterScreen(onBack = { screen = "calc" })
+                }
+            }
+        }
+    }
+}
+
+/** iOS 基本计算器：从左到右立即执行，不按数学优先级。 */
+class CalcState {
+    var display by mutableStateOf("0")
+    private var accumulator: Double? = null
+    private var pendingOp: Char? = null
+    var waitingForOperand by mutableStateOf(false)
+    private var lastOp: Char? = null
+    private var lastOperand: Double? = null
+    private var error by mutableStateOf(false)
+
+    fun inputDigit(d: Char) {
+        if (error) clear()
+        if (waitingForOperand) {
+            display = d.toString()
+            waitingForOperand = false
+        } else {
+            if (display == "0") {
+                display = d.toString()
+            } else if (display == "-0") {
+                display = "-$d"
+            } else if (display.count { it.isDigit() } < 12) {
+                display += d
+            }
+        }
+    }
+
+    fun inputDot() {
+        if (error) clear()
+        if (waitingForOperand) {
+            display = "0."
+            waitingForOperand = false
+        } else if (!display.contains(".")) {
+            display += "."
+        }
+    }
+
+    fun toggleSign() {
+        if (error || display == "0") return
+        display = if (display.startsWith("-")) display.drop(1) else "-$display"
+    }
+
+    fun percent() {
+        if (error) return
+        val v = display.toDoubleOrNull() ?: return
+        display = formatNumber(v / 100.0)
+        waitingForOperand = true
+    }
+
+    fun setOperator(op: Char) {
+        if (error) return
+        val current = display.toDoubleOrNull() ?: return
+        if (pendingOp != null && !waitingForOperand) {
+            val result = applyOp(pendingOp!!, accumulator ?: 0.0, current)
+            if (result.isNaN() || result.isInfinite()) {
+                display = "错误"
+                error = true
+                pendingOp = null
+                return
+            }
+            accumulator = result
+            display = formatNumber(result)
+        } else if (pendingOp == null) {
+            accumulator = current
+        }
+        pendingOp = op
+        waitingForOperand = true
+        lastOp = null
+        lastOperand = null
+    }
+
+    fun equals() {
+        if (error) return
+        if (pendingOp != null) {
+            val a = accumulator ?: return
+            val b = display.toDoubleOrNull() ?: return
+            val result = applyOp(pendingOp!!, a, b)
+            if (result.isNaN() || result.isInfinite()) {
+                display = "错误"
+                error = true
+                pendingOp = null
+                return
+            }
+            display = formatNumber(result)
+            lastOp = pendingOp
+            lastOperand = b
+            accumulator = result
+            pendingOp = null
+            waitingForOperand = true
+        } else if (lastOp != null && lastOperand != null) {
+            val a = display.toDoubleOrNull() ?: return
+            val result = applyOp(lastOp!!, a, lastOperand!!)
+            if (result.isNaN() || result.isInfinite()) {
+                display = "错误"
+                error = true
+                return
+            }
+            display = formatNumber(result)
+            accumulator = result
+            waitingForOperand = true
+        }
+    }
+
+    fun clear() {
+        display = "0"
+        accumulator = null
+        pendingOp = null
+        waitingForOperand = false
+        lastOp = null
+        lastOperand = null
+        error = false
+    }
+
+    /** 在显示区左滑删除一位（iOS 手势）。 */
+    fun backspace() {
+        if (error) {
+            clear()
+            return
+        }
+        if (waitingForOperand) return
+        display = when {
+            display.length <= 1 -> "0"
+            display.length == 2 && display.startsWith("-") -> "0"
+            else -> display.dropLast(1).let { if (it == "-" || it.isEmpty()) "0" else it }
+        }
+    }
+
+    fun isActiveOperator(op: Char): Boolean =
+        pendingOp == op && waitingForOperand && !error
+
+    private fun applyOp(op: Char, a: Double, b: Double): Double = when (op) {
+        '+' -> a + b
+        '-' -> a - b
+        '×' -> a * b
+        '÷' -> if (b == 0.0) Double.NaN else a / b
+        else -> b
+    }
+}
+
+/** iOS 风格数字格式化：最多 9 位有效数字，超长用科学计数法。 */
+fun formatNumber(v: Double): String {
+    if (v.isNaN() || v.isInfinite()) return "错误"
+    if (v == 0.0) return "0"
+    val bd = BigDecimal(v).setScale(10, RoundingMode.HALF_UP).stripTrailingZeros()
+    val plain = bd.toPlainString()
+    val digits = plain.count { it.isDigit() }
+    if (digits <= 9) return plain
+    val raw = String.format(java.util.Locale.US, "%.8e", v)
+    val parts = raw.split("e")
+    val mantissa = parts[0].trimEnd('0').trimEnd('.')
+    val exp = parts[1].toInt()
+    return mantissa + "e" + (if (exp >= 0) "+" else "") + exp
+}
+
+@Composable
+fun CalculatorScreen(onOpenConverter: () -> Unit) {
+    val calc = remember { CalcState() }
+    val fontSize = when {
+        calc.display.length <= 6 -> 76.sp
+        calc.display.length <= 9 -> 60.sp
+        else -> 44.sp
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Black)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        // 显示区：左滑删除一位
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures { _, dragAmount ->
+                        if (dragAmount < -20f) calc.backspace()
+                    }
+                },
+            contentAlignment = Alignment.BottomEnd
+        ) {
+            Text(
+                text = calc.display,
+                color = White,
+                fontSize = fontSize,
+                fontWeight = FontWeight.Light,
+                maxLines = 1,
+                textAlign = TextAlign.End,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+            )
+        }
+        // 第一行
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CalcButton("AC", LightGray, Black, Modifier.weight(1f)) { calc.clear() }
+            CalcButton("+/-", LightGray, Black, Modifier.weight(1f)) { calc.toggleSign() }
+            CalcButton("%", LightGray, Black, Modifier.weight(1f)) { calc.percent() }
+            OpButton("÷", calc, Modifier.weight(1f)) { calc.setOperator('÷') }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CalcButton("7", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('7') }
+            CalcButton("8", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('8') }
+            CalcButton("9", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('9') }
+            OpButton("×", calc, Modifier.weight(1f)) { calc.setOperator('×') }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CalcButton("4", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('4') }
+            CalcButton("5", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('5') }
+            CalcButton("6", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('6') }
+            OpButton("−", calc, Modifier.weight(1f), op = '-') { calc.setOperator('-') }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CalcButton("1", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('1') }
+            CalcButton("2", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('2') }
+            CalcButton("3", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('3') }
+            OpButton("+", calc, Modifier.weight(1f)) { calc.setOperator('+') }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // 0 键双倍宽，药丸形
+            Box(
+                modifier = Modifier
+                    .weight(2f)
+                    .aspectRatio(2.05f)
+                    .clip(RoundedCornerShape(50))
+                    .background(DarkGray)
+                    .clickable { calc.inputDigit('0') },
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    text = "0",
+                    color = White,
+                    fontSize = 30.sp,
+                    modifier = Modifier.padding(start = 28.dp)
+                )
+            }
+            CalcButton(".", DarkGray, White, Modifier.weight(1f)) { calc.inputDot() }
+            CalcButton("=", Orange, White, Modifier.weight(1f)) { calc.equals() }
+        }
+        // 底部：货币换算入口（像 iOS 18 左下角的换算图标）
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(DarkGray)
+                    .clickable { onOpenConverter() }
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "⇄ 货币换算", color = White, fontSize = 16.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun CalcButton(
+    label: String,
+    bg: Color,
+    fg: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = label, color = fg, fontSize = 30.sp)
+    }
+}
+
+@Composable
+fun OpButton(
+    label: String,
+    calc: CalcState,
+    modifier: Modifier = Modifier,
+    op: Char = label.first(),
+    onClick: () -> Unit
+) {
+    val active = calc.isActiveOperator(op)
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(CircleShape)
+            .background(if (active) White else Orange)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = label, color = if (active) Orange else White, fontSize = 32.sp)
+    }
+}
