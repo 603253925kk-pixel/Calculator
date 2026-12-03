@@ -209,7 +209,7 @@ fun ConverterScreen(onBack: () -> Unit) {
                 text = "‹ 计算器",
                 color = Color(0xFFFF9F0A),
                 fontSize = 18.sp,
-                modifier = Modifier.clickable { onBack() }
+                modifier = Modifier.clickable { KeyClick.play(); onBack() }
             )
             Text(
                 text = "货币换算",
@@ -223,7 +223,7 @@ fun ConverterScreen(onBack: () -> Unit) {
                     text = if (vm.loading) "更新中…" else "↻ 更新",
                     color = Color(0xFFFF9F0A),
                     fontSize = 16.sp,
-                    modifier = Modifier.clickable { vm.refresh() }
+                    modifier = Modifier.clickable { KeyClick.play(); vm.refresh() }
                 )
             }
         }
@@ -261,6 +261,7 @@ fun ConverterScreen(onBack: () -> Unit) {
                 color = Color(0xFFFF9F0A),
                 fontSize = 24.sp,
                 modifier = Modifier.clickable {
+                    KeyClick.play()
                     val tmp = fromCode
                     fromCode = toCode
                     toCode = tmp
@@ -357,6 +358,7 @@ fun CurrencyPicker(
                 DropdownMenuItem(
                     text = { Text("$c · $n") },
                     onClick = {
+                        KeyClick.play()
                         onSelect(c)
                         expanded = false
                     }
