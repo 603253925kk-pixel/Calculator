@@ -1,1 +1,3 @@
-IyBBZGQgcHJvamVjdCBzcGVjaWZpYyBQcm9HdWFyZCBydWxlcyBoZXJlLgojIFlvdSBjYW4gY29udHJvbCB0aGUgc2V0IG9mIGFwcGxpZWQgY29uZmlndXJhdGlvbiBmaWxlcyB1c2luZyB0aGUKIyBwcm9ndWFyZEZpbGVzIHNldHRpbmcgaW4gYnVpbGQuZ3JhZGxlLmt0cwo=
+# Add project specific ProGuard rules here.
+# You can control the set of applied configuration files using the
+# proguardFiles setting in build.gradle.kts
