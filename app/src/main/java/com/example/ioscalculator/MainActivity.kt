@@ -1,5 +1,8 @@
 package com.example.ioscalculator
 
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,12 +38,73 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.math.BigDecimal
 import java.math.RoundingMode
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
 
 private val Orange = Color(0xFFFF9F0A)
 private val LightGray = Color(0xFFA5A5A5)
 private val DarkGray = Color(0xFF333333)
 private val Black = Color.Black
 private val White = Color.White
+private val ExprGray = Color(0xFFAAAAAA)
+
+/** 按键音：代码合成的短促轻响（15ms 衰减正弦波），无需音频文件。 */
+object KeyClick {
+    var enabled = true
+    private var track: AudioTrack? = null
+
+    private fun ensureTrack(): AudioTrack? {
+        track?.let { return it }
+        return try {
+            val sampleRate = 44100
+            val count = sampleRate * 15 / 1000
+            val buffer = ShortArray(count)
+            val freq = 2600.0
+            for (i in buffer.indices) {
+                val t = i.toDouble() / sampleRate
+                val env = exp(-t * 900.0)
+                buffer[i] = (sin(2 * PI * freq * t) * env * Short.MAX_VALUE * 0.5).toInt().toShort()
+            }
+            AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(buffer.size * 2)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+                .also {
+                    it.write(buffer, 0, buffer.size)
+                    it.setVolume(0.25f)
+                    track = it
+                }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun play() {
+        if (!enabled) return
+        try {
+            val at = ensureTrack() ?: return
+            if (at.playState == AudioTrack.PLAYSTATE_PLAYING) at.stop()
+            at.playbackHeadPosition = 0
+            at.play()
+        } catch (e: Exception) {
+            // 声音是非关键功能，失败就静默
+        }
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,9 +124,22 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** 运算符在表达式里显示的符号（和按键上的字一致）。 */
+private fun opSymbol(op: Char): String = when (op) {
+    '+' -> "+"
+    '-' -> "−"
+    '×' -> "×"
+    '÷' -> "÷"
+    else -> op.toString()
+}
+
+private val OP_SYMBOLS = charArrayOf('+', '−', '×', '÷')
+
 /** iOS 基本计算器：从左到右立即执行，不按数学优先级。 */
 class CalcState {
     var display by mutableStateOf("0")
+    /** 小字显示的实时算式，例如输入 1 + 1 时显示 "1+1"，按 = 后显示 "1+1="。 */
+    var expression by mutableStateOf("")
     private var accumulator: Double? = null
     private var pendingOp: Char? = null
     var waitingForOperand by mutableStateOf(false)
@@ -72,6 +149,20 @@ class CalcState {
 
     fun inputDigit(d: Char) {
         if (error) clear()
+        if (expression.endsWith("=")) {
+            expression = d.toString()
+        } else if (waitingForOperand && pendingOp == null) {
+            expression = d.toString()
+        } else if (waitingForOperand && expression.endsWith("%")) {
+            // % 后输入新操作数：替换 % 之后的部分
+            val cut = expression.lastIndexOfAny(OP_SYMBOLS)
+            expression = if (cut >= 0) expression.substring(0, cut + 1) + d else d.toString()
+        } else if ((display == "0" || display == "-0") && expression.isNotEmpty() && expression.last() == '0') {
+            // 当前位就是 0，把表达式尾巴的 0 换成新数字（"1+0" 按 5 → "1+5"）
+            expression = expression.dropLast(1) + d
+        } else if (display.count { it.isDigit() } < 12 || waitingForOperand) {
+            expression += d
+        }
         if (waitingForOperand) {
             display = d.toString()
             waitingForOperand = false
@@ -88,6 +179,18 @@ class CalcState {
 
     fun inputDot() {
         if (error) clear()
+        if (expression.endsWith("=")) {
+            expression = "0."
+        } else if (waitingForOperand && pendingOp == null) {
+            expression = "0."
+        } else if (waitingForOperand && expression.endsWith("%")) {
+            val cut = expression.lastIndexOfAny(OP_SYMBOLS)
+            expression = if (cut >= 0) expression.substring(0, cut + 1) + "0." else "0."
+        } else if (waitingForOperand) {
+            expression += "0."
+        } else if (!display.contains(".")) {
+            expression += "."
+        }
         if (waitingForOperand) {
             display = "0."
             waitingForOperand = false
@@ -98,13 +201,21 @@ class CalcState {
 
     fun toggleSign() {
         if (error || display == "0") return
+        val old = display
         display = if (display.startsWith("-")) display.drop(1) else "-$display"
+        expression = if (expression.isNotEmpty() && !expression.endsWith("=") && expression.endsWith(old)) {
+            expression.dropLast(old.length) + display
+        } else {
+            display
+        }
     }
 
     fun percent() {
         if (error) return
         val v = display.toDoubleOrNull() ?: return
+        val old = display
         display = formatNumber(v / 100.0)
+        expression = if (expression.endsWith("=") || expression.isEmpty()) old + "%" else expression + "%"
         waitingForOperand = true
     }
 
@@ -115,6 +226,7 @@ class CalcState {
             val result = applyOp(pendingOp!!, accumulator ?: 0.0, current)
             if (result.isNaN() || result.isInfinite()) {
                 display = "错误"
+                expression = ""
                 error = true
                 pendingOp = null
                 return
@@ -123,6 +235,13 @@ class CalcState {
             display = formatNumber(result)
         } else if (pendingOp == null) {
             accumulator = current
+        }
+        val sym = opSymbol(op)
+        expression = when {
+            expression.endsWith("=") -> display + sym
+            expression.isEmpty() -> display + sym
+            expression.last() in OP_SYMBOLS -> expression.dropLast(1) + sym
+            else -> expression + sym
         }
         pendingOp = op
         waitingForOperand = true
@@ -138,11 +257,16 @@ class CalcState {
             val result = applyOp(pendingOp!!, a, b)
             if (result.isNaN() || result.isInfinite()) {
                 display = "错误"
+                expression = ""
                 error = true
                 pendingOp = null
                 return
             }
+            if (expression.isNotEmpty() && expression.last() in OP_SYMBOLS) {
+                expression += display
+            }
             display = formatNumber(result)
+            expression += "="
             lastOp = pendingOp
             lastOperand = b
             accumulator = result
@@ -153,9 +277,11 @@ class CalcState {
             val result = applyOp(lastOp!!, a, lastOperand!!)
             if (result.isNaN() || result.isInfinite()) {
                 display = "错误"
+                expression = ""
                 error = true
                 return
             }
+            expression = display + opSymbol(lastOp!!) + formatNumber(lastOperand!!) + "="
             display = formatNumber(result)
             accumulator = result
             waitingForOperand = true
@@ -164,6 +290,7 @@ class CalcState {
 
     fun clear() {
         display = "0"
+        expression = ""
         accumulator = null
         pendingOp = null
         waitingForOperand = false
@@ -179,6 +306,9 @@ class CalcState {
             return
         }
         if (waitingForOperand) return
+        if (expression.isNotEmpty() && !expression.endsWith("=")) {
+            expression = expression.dropLast(1)
+        }
         display = when {
             display.length <= 1 -> "0"
             display.length == 2 && display.startsWith("-") -> "0"
@@ -216,18 +346,37 @@ fun formatNumber(v: Double): String {
 @Composable
 fun CalculatorScreen(onOpenConverter: () -> Unit) {
     val calc = remember { CalcState() }
+    var soundOn by remember { mutableStateOf(true) }
     val fontSize = when {
         calc.display.length <= 6 -> 76.sp
         calc.display.length <= 9 -> 60.sp
         else -> 44.sp
     }
+    val exprFontSize = if (calc.expression.length > 12) 20.sp else 26.sp
+    // 包一层：每次按键先响一声，再执行原操作
+    val press: (() -> Unit) -> () -> Unit = { action -> { KeyClick.play(); action() } }
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Black)
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        // 显示区：左滑删除一位
+        // 顶部：按键音开关（默认开）
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Text(
+                text = if (soundOn) "🔊" else "🔇",
+                fontSize = 20.sp,
+                modifier = Modifier.clickable {
+                    soundOn = !soundOn
+                    KeyClick.enabled = soundOn
+                    KeyClick.play()
+                }
+            )
+        }
+        // 显示区：左滑删除一位；上方小字显示实时算式
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -239,27 +388,43 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
                 },
             contentAlignment = Alignment.BottomEnd
         ) {
-            Text(
-                text = calc.display,
-                color = White,
-                fontSize = fontSize,
-                fontWeight = FontWeight.Light,
-                maxLines = 1,
-                textAlign = TextAlign.End,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-            )
+                    .padding(bottom = 8.dp),
+                horizontalAlignment = Alignment.End
+            ) {
+                if (calc.expression.isNotEmpty()) {
+                    Text(
+                        text = calc.expression,
+                        color = ExprGray,
+                        fontSize = exprFontSize,
+                        fontWeight = FontWeight.Light,
+                        maxLines = 1,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Text(
+                    text = calc.display,
+                    color = White,
+                    fontSize = fontSize,
+                    fontWeight = FontWeight.Light,
+                    maxLines = 1,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
         // 第一行
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CalcButton("AC", LightGray, Black, Modifier.weight(1f)) { calc.clear() }
-            CalcButton("+/-", LightGray, Black, Modifier.weight(1f)) { calc.toggleSign() }
-            CalcButton("%", LightGray, Black, Modifier.weight(1f)) { calc.percent() }
-            OpButton("÷", calc, Modifier.weight(1f)) { calc.setOperator('÷') }
+            CalcButton("AC", LightGray, Black, Modifier.weight(1f), press { calc.clear() })
+            CalcButton("+/-", LightGray, Black, Modifier.weight(1f), press { calc.toggleSign() })
+            CalcButton("%", LightGray, Black, Modifier.weight(1f), press { calc.percent() })
+            OpButton("÷", calc, Modifier.weight(1f), press { calc.setOperator('÷') })
         }
         Row(
             modifier = Modifier
@@ -267,10 +432,10 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
                 .padding(top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CalcButton("7", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('7') }
-            CalcButton("8", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('8') }
-            CalcButton("9", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('9') }
-            OpButton("×", calc, Modifier.weight(1f)) { calc.setOperator('×') }
+            CalcButton("7", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('7') })
+            CalcButton("8", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('8') })
+            CalcButton("9", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('9') })
+            OpButton("×", calc, Modifier.weight(1f), press { calc.setOperator('×') })
         }
         Row(
             modifier = Modifier
@@ -278,10 +443,10 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
                 .padding(top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CalcButton("4", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('4') }
-            CalcButton("5", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('5') }
-            CalcButton("6", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('6') }
-            OpButton("−", calc, Modifier.weight(1f), op = '-') { calc.setOperator('-') }
+            CalcButton("4", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('4') })
+            CalcButton("5", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('5') })
+            CalcButton("6", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('6') })
+            OpButton("−", calc, Modifier.weight(1f), op = '-', onClick = press { calc.setOperator('-') })
         }
         Row(
             modifier = Modifier
@@ -289,10 +454,10 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
                 .padding(top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CalcButton("1", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('1') }
-            CalcButton("2", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('2') }
-            CalcButton("3", DarkGray, White, Modifier.weight(1f)) { calc.inputDigit('3') }
-            OpButton("+", calc, Modifier.weight(1f)) { calc.setOperator('+') }
+            CalcButton("1", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('1') })
+            CalcButton("2", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('2') })
+            CalcButton("3", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('3') })
+            OpButton("+", calc, Modifier.weight(1f), press { calc.setOperator('+') })
         }
         Row(
             modifier = Modifier
@@ -307,7 +472,7 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
                     .aspectRatio(2.05f)
                     .clip(RoundedCornerShape(50))
                     .background(DarkGray)
-                    .clickable { calc.inputDigit('0') },
+                    .clickable { KeyClick.play(); calc.inputDigit('0') },
                 contentAlignment = Alignment.CenterStart
             ) {
                 Text(
@@ -317,8 +482,8 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
                     modifier = Modifier.padding(start = 28.dp)
                 )
             }
-            CalcButton(".", DarkGray, White, Modifier.weight(1f)) { calc.inputDot() }
-            CalcButton("=", Orange, White, Modifier.weight(1f)) { calc.equals() }
+            CalcButton(".", DarkGray, White, Modifier.weight(1f), press { calc.inputDot() })
+            CalcButton("=", Orange, White, Modifier.weight(1f), press { calc.equals() })
         }
         // 底部：货币换算入口（像 iOS 18 左下角的换算图标）
         Row(
@@ -332,7 +497,7 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(DarkGray)
-                    .clickable { onOpenConverter() }
+                    .clickable { KeyClick.play(); onOpenConverter() }
                     .padding(horizontal = 18.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
