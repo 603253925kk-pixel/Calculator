@@ -424,7 +424,7 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
             CalcButton("AC", LightGray, Black, Modifier.weight(1f), press { calc.clear() })
             CalcButton("+/-", LightGray, Black, Modifier.weight(1f), press { calc.toggleSign() })
             CalcButton("%", LightGray, Black, Modifier.weight(1f), press { calc.percent() })
-            OpButton("÷", calc, Modifier.weight(1f), press { calc.setOperator('÷') })
+            OpButton("÷", calc, Modifier.weight(1f), onClick = press { calc.setOperator('÷') })
         }
         Row(
             modifier = Modifier
@@ -435,7 +435,7 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
             CalcButton("7", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('7') })
             CalcButton("8", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('8') })
             CalcButton("9", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('9') })
-            OpButton("×", calc, Modifier.weight(1f), press { calc.setOperator('×') })
+            OpButton("×", calc, Modifier.weight(1f), onClick = press { calc.setOperator('×') })
         }
         Row(
             modifier = Modifier
@@ -457,7 +457,7 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
             CalcButton("1", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('1') })
             CalcButton("2", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('2') })
             CalcButton("3", DarkGray, White, Modifier.weight(1f), press { calc.inputDigit('3') })
-            OpButton("+", calc, Modifier.weight(1f), press { calc.setOperator('+') })
+            OpButton("+", calc, Modifier.weight(1f), onClick = press { calc.setOperator('+') })
         }
         Row(
             modifier = Modifier
