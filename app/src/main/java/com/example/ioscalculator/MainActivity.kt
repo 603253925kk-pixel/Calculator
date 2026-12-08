@@ -6,9 +6,24 @@ import android.media.AudioTrack
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -109,18 +125,56 @@ object KeyClick {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 120 帧：优先请求 120Hz 刷新率，支持高刷的设备上动画跑满 120 帧；
+        // 不支持的设备会自动用最接近的档位，不影响使用。
+        window.attributes = window.attributes.apply { preferredRefreshRate = 120f }
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(background = Black, surface = Black)
             ) {
                 var screen by remember { mutableStateOf("calc") }
-                if (screen == "calc") {
-                    CalculatorScreen(onOpenConverter = { screen = "converter" })
-                } else {
-                    ConverterScreen(onBack = { screen = "calc" })
+                // 计算器 ⇄ 货币换算：横滑 + 淡入淡出过渡
+                AnimatedContent(
+                    targetState = screen,
+                    transitionSpec = {
+                        val duration = 280
+                        if (targetState == "converter") {
+                            (slideInHorizontally(animationSpec = tween(duration)) { it } +
+                                fadeIn(animationSpec = tween(duration))) togetherWith
+                                (slideOutHorizontally(animationSpec = tween(duration)) { -it } +
+                                    fadeOut(animationSpec = tween(duration)))
+                        } else {
+                            (slideInHorizontally(animationSpec = tween(duration)) { -it } +
+                                fadeIn(animationSpec = tween(duration))) togetherWith
+                                (slideOutHorizontally(animationSpec = tween(duration)) { it } +
+                                    fadeOut(animationSpec = tween(duration)))
+                        }.using(SizeTransform(clip = false))
+                    },
+                    label = "screen"
+                ) { target ->
+                    if (target == "calc") {
+                        CalculatorScreen(onOpenConverter = { screen = "converter" })
+                    } else {
+                        ConverterScreen(onBack = { screen = "calc" })
+                    }
                 }
             }
         }
+    }
+}
+
+/** 按压缩放：按下时缩到 0.88，松开弹簧回弹；iOS 风格的按键反馈。 */
+@Composable
+fun pressScaleModifier(interactionSource: MutableInteractionSource): Modifier {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.88f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 700f),
+        label = "pressScale"
+    )
+    return Modifier.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
     }
 }
 
@@ -347,11 +401,8 @@ fun formatNumber(v: Double): String {
 fun CalculatorScreen(onOpenConverter: () -> Unit) {
     val calc = remember { CalcState() }
     var soundOn by remember { mutableStateOf(true) }
-    val fontSize = when {
-        calc.display.length <= 6 -> 76.sp
-        calc.display.length <= 9 -> 60.sp
-        else -> 44.sp
-    }
+    val zeroInteraction = remember { MutableInteractionSource() }
+    val converterInteraction = remember { MutableInteractionSource() }
     val exprFontSize = if (calc.expression.length > 12) 20.sp else 26.sp
     // 包一层：每次按键先响一声，再执行原操作
     val press: (() -> Unit) -> () -> Unit = { action -> { KeyClick.play(); action() } }
@@ -405,15 +456,33 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                Text(
-                    text = calc.display,
-                    color = White,
-                    fontSize = fontSize,
-                    fontWeight = FontWeight.Light,
-                    maxLines = 1,
-                    textAlign = TextAlign.End,
+                // 主显示：数字变化时 120ms 淡入淡出 + 轻微缩放过渡
+                AnimatedContent(
+                    targetState = calc.display,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(120)) +
+                            scaleIn(animationSpec = tween(120), initialScale = 0.97f)) togetherWith
+                            (fadeOut(animationSpec = tween(120)) +
+                                scaleOut(animationSpec = tween(120), targetScale = 1.03f))
+                    },
+                    label = "display",
                     modifier = Modifier.fillMaxWidth()
-                )
+                ) { value ->
+                    val fontSize = when {
+                        value.length <= 6 -> 76.sp
+                        value.length <= 9 -> 60.sp
+                        else -> 44.sp
+                    }
+                    Text(
+                        text = value,
+                        color = White,
+                        fontSize = fontSize,
+                        fontWeight = FontWeight.Light,
+                        maxLines = 1,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
         // 第一行
@@ -470,9 +539,13 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
                 modifier = Modifier
                     .weight(2f)
                     .aspectRatio(2.05f)
+                    .then(pressScaleModifier(zeroInteraction))
                     .clip(RoundedCornerShape(50))
                     .background(DarkGray)
-                    .clickable { KeyClick.play(); calc.inputDigit('0') },
+                    .clickable(interactionSource = zeroInteraction, indication = null) {
+                        KeyClick.play()
+                        calc.inputDigit('0')
+                    },
                 contentAlignment = Alignment.CenterStart
             ) {
                 Text(
@@ -495,9 +568,13 @@ fun CalculatorScreen(onOpenConverter: () -> Unit) {
         ) {
             Box(
                 modifier = Modifier
+                    .then(pressScaleModifier(converterInteraction))
                     .clip(CircleShape)
                     .background(DarkGray)
-                    .clickable { KeyClick.play(); onOpenConverter() }
+                    .clickable(interactionSource = converterInteraction, indication = null) {
+                        KeyClick.play()
+                        onOpenConverter()
+                    }
                     .padding(horizontal = 18.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -515,12 +592,14 @@ fun CalcButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .then(pressScaleModifier(interactionSource))
             .clip(CircleShape)
             .background(bg)
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(text = label, color = fg, fontSize = 30.sp)
@@ -536,14 +615,27 @@ fun OpButton(
     onClick: () -> Unit
 ) {
     val active = calc.isActiveOperator(op)
+    // 运算符激活态：橙白互换用 150ms 颜色渐变过渡，不再瞬间跳变
+    val bgColor by animateColorAsState(
+        targetValue = if (active) White else Orange,
+        animationSpec = tween(150),
+        label = "opBg"
+    )
+    val fgColor by animateColorAsState(
+        targetValue = if (active) Orange else White,
+        animationSpec = tween(150),
+        label = "opFg"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .then(pressScaleModifier(interactionSource))
             .clip(CircleShape)
-            .background(if (active) White else Orange)
-            .clickable(onClick = onClick),
+            .background(bgColor)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = label, color = if (active) Orange else White, fontSize = 32.sp)
+        Text(text = label, color = fgColor, fontSize = 32.sp)
     }
 }
