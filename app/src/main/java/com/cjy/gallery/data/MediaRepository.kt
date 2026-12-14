@@ -24,9 +24,18 @@ data class MediaItem(
     val durationMs: Long,
     val sizeBytes: Long,
     val isFavorite: Boolean,
-    val isTrashed: Boolean
+    val isTrashed: Boolean,
+    val filePath: String? = null,
+    val width: Int = 0,
+    val height: Int = 0,
+    val badge: String? = null,
+    val playable: Boolean = true
 ) {
     val displayDateMs: Long get() = if (dateTakenMs > 0) dateTakenMs else dateAddedSec * 1000
+    val size: Long get() = sizeBytes
+    val dateAdded: Long get() = dateAddedSec
+    /** Stable key for subtitle cache: id + size + date. */
+    val cacheKey: String get() = "$id-$sizeBytes-$dateAddedSec-${filePath ?: uri}"
 }
 
 data class Album(
@@ -51,7 +60,10 @@ object MediaRepository {
         MediaStore.Files.FileColumns.DURATION,
         MediaStore.Files.FileColumns.SIZE,
         MediaStore.Files.FileColumns.IS_FAVORITE,
-        MediaStore.Files.FileColumns.IS_TRASHED
+        MediaStore.Files.FileColumns.IS_TRASHED,
+        MediaStore.Files.FileColumns.DATA,
+        MediaStore.MediaColumns.WIDTH,
+        MediaStore.MediaColumns.HEIGHT
     )
 
     private fun collectionUri(): Uri =
@@ -98,6 +110,9 @@ object MediaRepository {
                 val sizeIdx = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE)
                 val favIdx = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.IS_FAVORITE)
                 val trashIdx = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.IS_TRASHED)
+                val dataIdx = c.getColumnIndex(MediaStore.Files.FileColumns.DATA)
+                val wIdx = c.getColumnIndex(MediaStore.MediaColumns.WIDTH)
+                val hIdx = c.getColumnIndex(MediaStore.MediaColumns.HEIGHT)
                 while (c.moveToNext()) {
                     val id = c.getLong(idIdx)
                     val isVideo =
@@ -107,11 +122,14 @@ object MediaRepository {
                     } else {
                         MediaStore.Images.Media.EXTERNAL_CONTENT_URI
                     }
+                    val name = c.getString(nameIdx) ?: ""
+                    val ext = FormatSupport.extOf(name)
+                    val playable = if (isVideo) FormatSupport.isPlayableVideo(name) else true
                     items.add(
                         MediaItem(
                             id = id,
                             uri = ContentUris.withAppendedId(base, id),
-                            name = c.getString(nameIdx) ?: "",
+                            name = name,
                             isVideo = isVideo,
                             dateTakenMs = if (c.isNull(takenIdx)) 0 else c.getLong(takenIdx),
                             dateAddedSec = c.getLong(addedIdx),
@@ -121,7 +139,18 @@ object MediaRepository {
                             durationMs = if (c.isNull(durIdx)) 0 else c.getLong(durIdx),
                             sizeBytes = c.getLong(sizeIdx),
                             isFavorite = c.getInt(favIdx) == 1,
-                            isTrashed = c.getInt(trashIdx) == 1
+                            isTrashed = c.getInt(trashIdx) == 1,
+                            filePath = if (dataIdx >= 0 && !c.isNull(dataIdx)) {
+                                c.getString(dataIdx)
+                            } else null,
+                            width = if (wIdx >= 0 && !c.isNull(wIdx)) c.getInt(wIdx) else 0,
+                            height = if (hIdx >= 0 && !c.isNull(hIdx)) c.getInt(hIdx) else 0,
+                            badge = when {
+                                ext in FormatSupport.listOnlyVideoExts -> "格式可能不支持"
+                                isVideo && !playable -> "可能无法播放"
+                                else -> null
+                            },
+                            playable = playable
                         )
                     )
                 }
@@ -210,6 +239,44 @@ object MediaRepository {
 
     fun canManageMedia(context: Context): Boolean =
         Build.VERSION.SDK_INT >= 31 && MediaStore.canManageMedia(context)
+
+    /** Converts a folder-scanned file into a MediaItem (negative synthetic id). */
+    fun scannedToItem(s: ScannedFile): MediaItem {
+        val path = s.file?.absolutePath ?: s.uri.toString()
+        val parentName = s.file?.parentFile?.name ?: "下载文件夹"
+        return MediaItem(
+            id = -(path.hashCode().toLong() and 0x7fffffffL) - 1,
+            uri = s.uri,
+            name = s.name,
+            isVideo = s.isVideo,
+            dateTakenMs = s.mtime,
+            dateAddedSec = s.mtime / 1000,
+            bucketId = -(parentName.hashCode().toLong() and 0x7fffffffL) - 1,
+            bucketName = parentName,
+            relativePath = s.file?.parentFile?.absolutePath ?: "",
+            durationMs = s.durationMs,
+            sizeBytes = s.size,
+            isFavorite = false,
+            isTrashed = false,
+            filePath = s.file?.absolutePath,
+            width = s.width,
+            height = s.height,
+            badge = s.badge,
+            playable = s.playable
+        )
+    }
+
+    /** Merges MediaStore items with scanned items, deduping by file path. */
+    fun mergeScanned(
+        mediaStoreItems: List<MediaItem>,
+        scanned: List<ScannedFile>
+    ): List<MediaItem> {
+        val knownPaths = mediaStoreItems.mapNotNull { it.filePath }.toSet()
+        val extra = scanned
+            .filter { s -> s.file == null || s.file.absolutePath !in knownPaths }
+            .map { scannedToItem(it) }
+        return (mediaStoreItems + extra).sortedByDescending { it.displayDateMs }
+    }
 }
 
 /** Local alias so we do not need an extra import cycle in the Bundle query above. */
