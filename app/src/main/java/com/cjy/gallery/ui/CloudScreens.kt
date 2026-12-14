@@ -613,7 +613,9 @@ private fun CloudVideoPage(provider: CloudProvider, item: CloudItem, active: Boo
                 uri = Uri.parse(playUrl),
                 modifier = Modifier.fillMaxSize(),
                 autoPlay = active,
-                headers = headers
+                headers = headers,
+                cacheKey = "cloud-${item.id}-${item.sizeBytes}",
+                displayName = item.name
             )
         } else {
             Text("正在获取播放链接…", color = Color.Gray)

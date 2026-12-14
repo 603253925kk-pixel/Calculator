@@ -45,6 +45,8 @@ import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestoreFromTrash
@@ -116,6 +118,11 @@ fun GalleryApp() {
     var items by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var trashed by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var scanning by remember { mutableStateOf(false) }
+    var scannedCount by remember { mutableIntStateOf(0) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showDuplicates by remember { mutableStateOf(false) }
+    var networkItem by remember { mutableStateOf<MediaItem?>(null) }
     var tab by remember { mutableStateOf(Tab.PHOTOS) }
     var viewerIndex by remember { mutableIntStateOf(-1) }
     var albumFilter by remember { mutableStateOf<Long?>(null) }
@@ -149,12 +156,42 @@ fun GalleryApp() {
         }
     }
 
+    fun runFolderScan() {
+        scope.launch {
+            scanning = true
+            scannedCount = 0
+            try {
+                val index = com.cjy.gallery.data.IndexDb(context)
+                val collected = mutableListOf<com.cjy.gallery.data.ScannedFile>()
+                suspend fun absorb(batch: List<com.cjy.gallery.data.ScannedFile>) {
+                    collected += batch
+                    scannedCount = collected.size
+                    items = MediaRepository.mergeScanned(items, collected)
+                }
+                if (GallerySettings.scanDownloads(context)) {
+                    com.cjy.gallery.data.FileScanner.scanFileDirs(
+                        com.cjy.gallery.data.FileScanner.downloadDirs(), index
+                    ) { batch -> absorb(batch) }
+                }
+                GallerySettings.safTrees(context).forEach { tree ->
+                    com.cjy.gallery.data.FileScanner.scanSafTree(
+                        context, android.net.Uri.parse(tree)
+                    ) { batch -> absorb(batch) }
+                }
+            } catch (e: Exception) {
+                // scan is best-effort; MediaStore library remains usable
+            }
+            scanning = false
+        }
+    }
+
     LaunchedEffect(hasPermission) {
         if (hasPermission) {
             loading = true
             reloadAll(context, { items = it }, { trashed = it })
             loading = false
             if (!MediaRepository.canManageMedia(context)) showManageMediaTip = true
+            if (GallerySettings.autoScan(context)) runFolderScan()
         }
     }
 
@@ -174,6 +211,76 @@ fun GalleryApp() {
                     )
                 )
             })
+            return@MaterialTheme
+        }
+
+        if (showSettings) {
+            SettingsScreen(
+                onClose = { showSettings = false },
+                onRescan = {
+                    showSettings = false
+                    scope.launch {
+                        reloadAll(context, { items = it }, { trashed = it })
+                        runFolderScan()
+                    }
+                },
+                onOpenDuplicates = {
+                    showSettings = false
+                    showDuplicates = true
+                },
+                onOpenNetworkVideo = { url ->
+                    showSettings = false
+                    networkItem = networkVideoItem(url)
+                }
+            )
+            return@MaterialTheme
+        }
+
+        if (showDuplicates) {
+            DuplicatesScreen(
+                items = items,
+                onClose = { showDuplicates = false },
+                onTrashItems = { toTrash ->
+                    val mediaStoreUris = toTrash
+                        .filter { it.uri.scheme == "content" }
+                        .map { it.uri }
+                    if (mediaStoreUris.isNotEmpty()) {
+                        launchConsent(
+                            MediaRepository.trashRequest(context, mediaStoreUris, true)
+                        )
+                    }
+                    // File-based items: move into app trash dir (recoverable by file)
+                    scope.launch(Dispatchers.IO) {
+                        val trashDir = java.io.File(
+                            context.getExternalFilesDir(null), "trash"
+                        ).apply { mkdirs() }
+                        toTrash.filter { it.filePath != null && it.uri.scheme != "content" }
+                            .forEach { item ->
+                                runCatching {
+                                    val src = java.io.File(item.filePath!!)
+                                    src.renameTo(
+                                        java.io.File(
+                                            trashDir,
+                                            "${System.currentTimeMillis()}_${src.name}"
+                                        )
+                                    )
+                                }
+                            }
+                        reloadAll(context, { items = it }, { trashed = it })
+                    }
+                }
+            )
+            return@MaterialTheme
+        }
+
+        networkItem?.let { net ->
+            ViewerScreen(
+                items = listOf(net),
+                startIndex = 0,
+                onClose = { networkItem = null },
+                onTrash = { networkItem = null },
+                onFavorite = {}
+            )
             return@MaterialTheme
         }
 
@@ -213,7 +320,29 @@ fun GalleryApp() {
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Black,
                         titleContentColor = Color.White
-                    )
+                    ),
+                    actions = {
+                        if (scanning) {
+                            Text(
+                                "正在扫描… $scannedCount",
+                                color = Color.Gray, fontSize = 12.sp
+                            )
+                        }
+                        IconButton(onClick = { showDuplicates = true }) {
+                            Icon(
+                                Icons.Filled.ContentCopy,
+                                contentDescription = "重复项",
+                                tint = Color.White
+                            )
+                        }
+                        IconButton(onClick = { showSettings = true }) {
+                            Icon(
+                                Icons.Filled.Settings,
+                                contentDescription = "设置",
+                                tint = Color.White
+                            )
+                        }
+                    }
                 )
             },
             bottomBar = {
@@ -266,12 +395,23 @@ fun GalleryApp() {
                     Tab.PHOTOS -> {
                         val shown = if (albumFilter == null) items
                         else items.filter { it.bucketId == albumFilter }
-                        PhotoGrid(
-                            items = shown,
-                            onOpen = { item ->
-                                viewerIndex = items.indexOfFirst { it.id == item.id }
-                            }
-                        )
+                        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                            isRefreshing = scanning,
+                            onRefresh = {
+                                scope.launch {
+                                    reloadAll(context, { items = it }, { trashed = it })
+                                    runFolderScan()
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            PhotoGrid(
+                                items = shown,
+                                onOpen = { item ->
+                                    viewerIndex = items.indexOfFirst { it.id == item.id }
+                                }
+                            )
+                        }
                     }
                     Tab.ALBUMS -> AlbumList(
                         items = items,
@@ -495,7 +635,31 @@ private fun GridThumb(item: MediaItem, onClick: () -> Unit) {
             try {
                 context.contentResolver.loadThumbnail(item.uri, Size(360, 360), null)
             } catch (e: Exception) {
-                null
+                // File/SAF items: decode or extract a frame directly
+                try {
+                    if (item.isVideo) {
+                        val r = android.media.MediaMetadataRetriever()
+                        try {
+                            if (item.filePath != null) r.setDataSource(item.filePath)
+                            else r.setDataSource(context, item.uri)
+                            r.getFrameAtTime(
+                                0, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                            )
+                        } finally {
+                            r.release()
+                        }
+                    } else if (item.filePath != null) {
+                        val opts = android.graphics.BitmapFactory.Options()
+                            .apply { inSampleSize = 4 }
+                        android.graphics.BitmapFactory.decodeFile(item.filePath, opts)
+                    } else {
+                        context.contentResolver.openInputStream(item.uri)?.use {
+                            android.graphics.BitmapFactory.decodeStream(it)
+                        }
+                    }
+                } catch (e2: Exception) {
+                    null
+                }
             }
         }
     }
@@ -535,7 +699,41 @@ private fun GridThumb(item: MediaItem, onClick: () -> Unit) {
                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(16.dp)
             )
         }
+        item.badge?.let { badge ->
+            Text(
+                badge,
+                color = Color.White,
+                fontSize = 10.sp,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(4.dp)
+                    .background(Color(0xCCB71C1C))
+                    .padding(horizontal = 4.dp, vertical = 1.dp)
+            )
+        }
     }
+}
+
+private fun networkVideoItem(url: String): MediaItem {
+    val name = url.substringAfterLast("/").substringBefore("?")
+        .ifEmpty { "网络视频" }
+    return MediaItem(
+        id = -(url.hashCode().toLong() and 0x7fffffffL) - 100,
+        uri = android.net.Uri.parse(url),
+        name = name,
+        isVideo = true,
+        dateTakenMs = System.currentTimeMillis(),
+        dateAddedSec = System.currentTimeMillis() / 1000,
+        bucketId = -999,
+        bucketName = "网络视频",
+        relativePath = "",
+        durationMs = 0,
+        sizeBytes = 0,
+        isFavorite = false,
+        isTrashed = false,
+        badge = if (url.contains(".m3u8", true)) "网络HLS" else "网络视频",
+        playable = true
+    )
 }
 
 @Composable
@@ -608,7 +806,10 @@ private fun ViewerScreen(
                     uri = item.uri,
                     modifier = Modifier.fillMaxSize(),
                     autoPlay = page == pagerState.currentPage,
-                    onFullscreen = { isFullscreen = !isFullscreen }
+                    onFullscreen = { isFullscreen = !isFullscreen },
+                    cacheKey = item.cacheKey,
+                    filePath = item.filePath,
+                    displayName = item.name
                 )
             } else {
                 ZoomablePhoto(item)
