@@ -29,8 +29,14 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -137,9 +144,13 @@ fun VideoPlayer(
     modifier: Modifier = Modifier,
     autoPlay: Boolean = true,
     headers: Map<String, String> = emptyMap(),
-    onFullscreen: () -> Unit = {}
+    onFullscreen: () -> Unit = {},
+    cacheKey: String = uri.toString(),
+    filePath: String? = null,
+    displayName: String = ""
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val player = remember(uri) {
         val dataSourceFactory = androidx.media3.datasource.DefaultHttpDataSource.Factory()
             .setDefaultRequestProperties(headers)
@@ -150,7 +161,13 @@ fun VideoPlayer(
         ExoPlayer.Builder(context)
             .setMediaSourceFactory(mediaSourceFactory)
             .build().apply {
-                setMediaItem(ExoMediaItem.fromUri(uri))
+                val itemBuilder = ExoMediaItem.Builder().setUri(uri)
+                if (uri.toString().contains(".m3u8", ignoreCase = true)) {
+                    itemBuilder.setMimeType(
+                        androidx.media3.common.MimeTypes.APPLICATION_M3U8
+                    )
+                }
+                setMediaItem(itemBuilder.build())
                 prepare()
                 playWhenReady = autoPlay
             }
@@ -169,6 +186,126 @@ fun VideoPlayer(
     var scrubBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var wasPlayingBeforeScrub by remember { mutableStateOf(false) }
     var filmstrip by remember { mutableStateOf<List<Bitmap?>>(emptyList()) }
+
+    // ---- Subtitle state ----
+    var subtitleTracks by remember {
+        mutableStateOf<List<Pair<String, List<com.cjy.gallery.subtitle.SubtitleCue>>>>(emptyList())
+    }
+    var activeTrack by remember { mutableIntStateOf(-1) } // -1 = off
+    var subtitleMode by remember {
+        mutableStateOf(com.cjy.gallery.subtitle.SubtitleTranslator.subtitleMode(context))
+    }
+    var generating by remember { mutableStateOf(false) }
+    var genStage by remember { mutableStateOf("") }
+    var genFraction by remember { mutableFloatStateOf(0f) }
+    var genJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var showTrackMenu by remember { mutableStateOf(false) }
+    var subtitleError by remember { mutableStateOf<String?>(null) }
+    val subPrefs = remember {
+        context.getSharedPreferences("subtitle_settings", android.content.Context.MODE_PRIVATE)
+    }
+    val subFontSize = subPrefs.getFloat("font_size", 18f)
+    val subBgAlpha = subPrefs.getFloat("bg_alpha", 0.55f)
+    val subBottomDp = subPrefs.getFloat("bottom_dp", 110f)
+
+    val subtitlePicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { picked ->
+        if (picked != null) {
+            scope.launch {
+                val cues = withContext(Dispatchers.IO) {
+                    try {
+                        val name = picked.lastPathSegment ?: "subtitle.srt"
+                        val text = context.contentResolver.openInputStream(picked)
+                            ?.bufferedReader()?.readText() ?: ""
+                        com.cjy.gallery.subtitle.SubtitleParser.parse(text, name)
+                    } catch (e: Exception) {
+                        emptyList()
+                    }
+                }
+                if (cues.isNotEmpty()) {
+                    subtitleTracks = subtitleTracks + ("外挂字幕" to cues)
+                    activeTrack = subtitleTracks.size - 1
+                    if (subtitleMode != com.cjy.gallery.subtitle.SubtitleMode.ORIGINAL) {
+                        com.cjy.gallery.subtitle.SubtitleTranslator
+                            .translateCues(context, cues)
+                    }
+                } else {
+                    subtitleError = "字幕文件解析失败"
+                }
+            }
+        }
+    }
+
+    // Auto-load same-name external subtitles + cached generated subtitles
+    LaunchedEffect(uri) {
+        val tracks = mutableListOf<Pair<String, List<com.cjy.gallery.subtitle.SubtitleCue>>>()
+        withContext(Dispatchers.IO) {
+            if (filePath != null) {
+                val videoFile = java.io.File(filePath)
+                val base = videoFile.nameWithoutExtension
+                val dir = videoFile.parentFile
+                listOf("srt", "ass", "ssa", "vtt").forEach { ext ->
+                    val sub = java.io.File(dir, "$base.$ext")
+                    if (sub.exists() && sub.canRead()) {
+                        val cues = com.cjy.gallery.subtitle.SubtitleParser
+                            .parse(sub.readText(), sub.name)
+                        if (cues.isNotEmpty()) tracks.add("外挂字幕(${ext.uppercase()})" to cues)
+                    }
+                }
+            }
+            val model = com.cjy.gallery.subtitle.ModelManager.selectedModel(context)
+            val cache = com.cjy.gallery.subtitle.Transcriber.cacheFile(context, cacheKey, model)
+            if (cache.exists()) {
+                val cues = com.cjy.gallery.subtitle.SubtitleParser
+                    .cuesFromJson(cache.readText())
+                if (cues.isNotEmpty()) tracks.add("自动字幕" to cues)
+            }
+        }
+        subtitleTracks = tracks
+        if (tracks.isNotEmpty()) activeTrack = 0
+    }
+
+    fun generateSubtitles() {
+        val model = com.cjy.gallery.subtitle.ModelManager.selectedModel(context)
+        if (!com.cjy.gallery.subtitle.ModelManager.isDownloaded(context, model)) {
+            subtitleError = "字幕模型未下载，请到 设置 → 字幕模型 下载（${model.label} ${model.sizeLabel}）"
+            return
+        }
+        generating = true
+        genJob = scope.launch {
+            val result = com.cjy.gallery.subtitle.Transcriber.transcribeVideo(
+                context, uri, cacheKey, headers
+            ) { stage, f ->
+                genStage = stage
+                genFraction = f
+            }
+            result.onSuccess { cues ->
+                var finalCues = cues
+                if (subtitleMode != com.cjy.gallery.subtitle.SubtitleMode.ORIGINAL) {
+                    genStage = "翻译字幕"
+                    com.cjy.gallery.subtitle.SubtitleTranslator.translateCues(
+                        context, cues
+                    ) { f -> genFraction = f }
+                    // persist translations into cache
+                    withContext(Dispatchers.IO) {
+                        val cache = com.cjy.gallery.subtitle.Transcriber
+                            .cacheFile(context, cacheKey, model)
+                        cache.writeText(
+                            com.cjy.gallery.subtitle.SubtitleParser.cuesToJson(cues)
+                        )
+                    }
+                    finalCues = cues
+                }
+                subtitleTracks = subtitleTracks.filter { it.first != "自动字幕" } +
+                    ("自动字幕" to finalCues)
+                activeTrack = subtitleTracks.size - 1
+            }.onFailure {
+                subtitleError = it.message ?: "字幕生成失败"
+            }
+            generating = false
+        }
+    }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -280,6 +417,89 @@ fun VideoPlayer(
             )
         }
 
+        // Subtitle overlay
+        val activeCues = subtitleTracks.getOrNull(activeTrack)?.second
+        val currentCue = activeCues?.firstOrNull {
+            positionMs in it.startMs..it.endMs
+        }
+        if (currentCue != null) {
+            Column(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = subBottomDp.dp, start = 16.dp, end = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val lines = when (subtitleMode) {
+                    com.cjy.gallery.subtitle.SubtitleMode.ORIGINAL ->
+                        listOf(currentCue.text)
+                    com.cjy.gallery.subtitle.SubtitleMode.CHINESE ->
+                        listOf(currentCue.translated ?: currentCue.text)
+                    com.cjy.gallery.subtitle.SubtitleMode.BILINGUAL ->
+                        listOfNotNull(currentCue.translated, currentCue.text)
+                }
+                lines.forEach { line ->
+                    Text(
+                        line,
+                        color = Color.White,
+                        fontSize = subFontSize.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = subBgAlpha))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+
+        // Live stream note
+        if (player.isCurrentMediaItemLive) {
+            Text(
+                "直播流：拉画面预览不可用",
+                color = Color.White,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp)
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            )
+        }
+
+        // Subtitle generation progress
+        if (generating) {
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text("生成字幕") },
+                text = {
+                    Column {
+                        Text(genStage)
+                        Spacer(Modifier.height(8.dp))
+                        LinearProgressIndicator(
+                            progress = { genFraction.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = {
+                        genJob?.cancel()
+                        generating = false
+                    }) { Text("取消") }
+                }
+            )
+        }
+        subtitleError?.let { err ->
+            AlertDialog(
+                onDismissRequest = { subtitleError = null },
+                title = { Text("字幕") },
+                text = { Text(err) },
+                confirmButton = {
+                    TextButton(onClick = { subtitleError = null }) { Text("知道了") }
+                }
+            )
+        }
+
         // Center play indicator when paused
         if (!isPlaying && !scrubbing) {
             Box(
@@ -384,6 +604,74 @@ fun VideoPlayer(
                         contentDescription = "静音",
                         tint = Color.White
                     )
+                }
+                Box {
+                    IconButton(onClick = { showTrackMenu = true }) {
+                        Icon(
+                            Icons.Filled.Subtitles,
+                            contentDescription = "字幕",
+                            tint = if (activeTrack >= 0) Color(0xFF8AB4F8) else Color.White
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showTrackMenu,
+                        onDismissRequest = { showTrackMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("关闭字幕") },
+                            onClick = { activeTrack = -1; showTrackMenu = false }
+                        )
+                        subtitleTracks.forEachIndexed { idx, (name, _) ->
+                            DropdownMenuItem(
+                                text = { Text(if (idx == activeTrack) "✓ $name" else name) },
+                                onClick = { activeTrack = idx; showTrackMenu = false }
+                            )
+                        }
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text("生成字幕") },
+                            onClick = { showTrackMenu = false; generateSubtitles() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("选择字幕文件…") },
+                            onClick = {
+                                showTrackMenu = false
+                                subtitlePicker.launch(arrayOf("*/*"))
+                            }
+                        )
+                        HorizontalDivider()
+                        listOf(
+                            com.cjy.gallery.subtitle.SubtitleMode.ORIGINAL to "原文",
+                            com.cjy.gallery.subtitle.SubtitleMode.CHINESE to "中文",
+                            com.cjy.gallery.subtitle.SubtitleMode.BILINGUAL to "双语"
+                        ).forEach { (mode, label) ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (subtitleMode == mode) "✓ $label" else label
+                                    )
+                                },
+                                onClick = {
+                                    subtitleMode = mode
+                                    com.cjy.gallery.subtitle.SubtitleTranslator
+                                        .setSubtitleMode(context, mode)
+                                    showTrackMenu = false
+                                    val cues = subtitleTracks.getOrNull(activeTrack)?.second
+                                    if (cues != null &&
+                                        mode != com.cjy.gallery.subtitle.SubtitleMode.ORIGINAL &&
+                                        cues.any { it.translated == null }
+                                    ) {
+                                        scope.launch {
+                                            com.cjy.gallery.subtitle.SubtitleTranslator
+                                                .translateCues(context, cues)
+                                            // force recompose
+                                            subtitleTracks = subtitleTracks.toList()
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
                 }
                 IconButton(onClick = onFullscreen) {
                     Icon(
