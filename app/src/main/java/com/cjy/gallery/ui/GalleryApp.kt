@@ -96,11 +96,11 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
-private enum class Tab { PHOTOS, ALBUMS, ORGANIZE, TRASH }
+private enum class Tab { PHOTOS, ALBUMS, ORGANIZE, CLOUD, TRASH }
 
 private enum class OrganizeFilter { ALL, SCREENSHOTS, VIDEOS, PHOTOS }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GalleryApp() {
     val context = LocalContext.current
@@ -158,7 +158,13 @@ fun GalleryApp() {
         }
     }
 
-    MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+    // Material 3 Expressive: dynamic color (Material You) dark scheme, matte tonal surfaces
+    val colorScheme = if (Build.VERSION.SDK_INT >= 31) {
+        androidx.compose.material3.dynamicDarkColorScheme(context)
+    } else {
+        androidx.compose.material3.darkColorScheme()
+    }
+    MaterialTheme(colorScheme = colorScheme) {
         if (!hasPermission) {
             PermissionScreen(onRequest = {
                 permissionLauncher.launch(
@@ -199,6 +205,7 @@ fun GalleryApp() {
                                 Tab.PHOTOS -> "照片"
                                 Tab.ALBUMS -> "相册"
                                 Tab.ORGANIZE -> "整理"
+                                Tab.CLOUD -> "云盘"
                                 Tab.TRASH -> "回收站"
                             }
                         )
@@ -230,6 +237,17 @@ fun GalleryApp() {
                         label = { Text("整理") }
                     )
                     NavigationBarItem(
+                        selected = tab == Tab.CLOUD,
+                        onClick = { tab = Tab.CLOUD },
+                        icon = {
+                            Icon(
+                                androidx.compose.material.icons.Icons.Filled.Cloud,
+                                contentDescription = "云盘"
+                            )
+                        },
+                        label = { Text("云盘") }
+                    )
+                    NavigationBarItem(
                         selected = tab == Tab.TRASH,
                         onClick = { tab = Tab.TRASH },
                         icon = { Icon(Icons.Filled.Delete, contentDescription = "回收站") },
@@ -241,9 +259,8 @@ fun GalleryApp() {
         ) { padding ->
             Box(Modifier.padding(padding).fillMaxSize()) {
                 if (loading) {
-                    CircularProgressIndicator(
-                        Modifier.align(Alignment.Center),
-                        color = Color.White
+                    androidx.compose.material3.LoadingIndicator(
+                        Modifier.align(Alignment.Center)
                     )
                 } else when (tab) {
                     Tab.PHOTOS -> {
@@ -303,6 +320,37 @@ fun GalleryApp() {
                                         )
                                     )
                                 },
+                                onBackup = { item ->
+                                    val baidu =
+                                        com.cjy.gallery.data.CloudStore.baiduConnected(context)
+                                    val drive =
+                                        com.cjy.gallery.data.CloudStore.driveConnected(context)
+                                    if (!baidu && !drive) {
+                                        Toast.makeText(
+                                            context,
+                                            "先去「云盘」页连接云盘",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } else {
+                                        scope.launch {
+                                            val err = backupToCloud(
+                                                context,
+                                                if (baidu) {
+                                                    com.cjy.gallery.data.CloudProvider.BAIDU
+                                                } else {
+                                                    com.cjy.gallery.data.CloudProvider.DRIVE
+                                                },
+                                                item
+                                            )
+                                            Toast.makeText(
+                                                context,
+                                                if (err == null) "已备份到云盘"
+                                                else "备份失败：$err",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    }
+                                },
                                 onUndo = { last ->
                                     when (last.action) {
                                         OrganizeAction.TRASH -> launchConsent(
@@ -327,6 +375,7 @@ fun GalleryApp() {
                             )
                         }
                     }
+                    Tab.CLOUD -> CloudTab()
                     Tab.TRASH -> TrashList(
                         items = trashed,
                         onRestore = { item ->
@@ -580,6 +629,7 @@ private fun ViewerScreen(
                 modifier = Modifier.weight(1f)
             )
             if (current != null) {
+                BackupButton(current)
                 IconButton(onClick = { onFavorite(current) }) {
                     Icon(
                         if (current.isFavorite) Icons.Filled.Favorite
@@ -597,6 +647,100 @@ private fun ViewerScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BackupButton(item: MediaItem) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var showPicker by remember { mutableStateOf(false) }
+    var uploading by remember { mutableStateOf(false) }
+
+    IconButton(
+        onClick = {
+            val baidu = com.cjy.gallery.data.CloudStore.baiduConnected(context)
+            val drive = com.cjy.gallery.data.CloudStore.driveConnected(context)
+            when {
+                !baidu && !drive -> Toast.makeText(
+                    context, "先去「云盘」页连接百度网盘或 Google Drive", Toast.LENGTH_LONG
+                ).show()
+                baidu && drive -> showPicker = true
+                else -> {
+                    uploading = true
+                    scope.launch {
+                        val err = backupToCloud(
+                            context,
+                            if (baidu) com.cjy.gallery.data.CloudProvider.BAIDU
+                            else com.cjy.gallery.data.CloudProvider.DRIVE,
+                            item
+                        )
+                        uploading = false
+                        Toast.makeText(
+                            context,
+                            if (err == null) "已备份到云盘" else "备份失败：$err",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        },
+        enabled = !uploading
+    ) {
+        if (uploading) {
+            androidx.compose.material3.LoadingIndicator(Modifier.size(22.dp))
+        } else {
+            Icon(
+                androidx.compose.material.icons.Icons.Filled.CloudUpload,
+                contentDescription = "备份到云盘",
+                tint = Color.White
+            )
+        }
+    }
+
+    if (showPicker) {
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text("备份到哪个云盘？") },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        showPicker = false
+                        uploading = true
+                        scope.launch {
+                            val err = backupToCloud(
+                                context, com.cjy.gallery.data.CloudProvider.BAIDU, item
+                            )
+                            uploading = false
+                            Toast.makeText(
+                                context,
+                                if (err == null) "已备份到百度网盘" else "备份失败：$err",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }) { Text("百度网盘") }
+                    TextButton(onClick = {
+                        showPicker = false
+                        uploading = true
+                        scope.launch {
+                            val err = backupToCloud(
+                                context, com.cjy.gallery.data.CloudProvider.DRIVE, item
+                            )
+                            uploading = false
+                            Toast.makeText(
+                                context,
+                                if (err == null) "已备份到 Google Drive" else "备份失败：$err",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }) { Text("Google Drive") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) { Text("取消") }
+            }
+        )
     }
 }
 

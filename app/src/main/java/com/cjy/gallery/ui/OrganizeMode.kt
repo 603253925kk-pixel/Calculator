@@ -79,6 +79,7 @@ data class LastAction(
  * Swipe right = keep, swipe left = trash, swipe up = favorite.
  * Buttons mirror the gestures; undo restores the last action.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OrganizeMode(
     items: List<MediaItem>,
@@ -86,6 +87,7 @@ fun OrganizeMode(
     onTrash: (MediaItem) -> Unit,
     onFavorite: (MediaItem) -> Unit,
     onMove: (MediaItem, String) -> Unit,
+    onBackup: (MediaItem) -> Unit = {},
     onUndo: (LastAction) -> Unit,
     onExit: () -> Unit
 ) {
@@ -144,10 +146,10 @@ fun OrganizeMode(
                 )
             }
         }
-        LinearProgressIndicator(
+        androidx.compose.material3.LinearWavyProgressIndicator(
             progress = { if (total == 0) 0f else index.toFloat() / total },
-            modifier = Modifier.fillMaxWidth().height(3.dp),
-            color = Color(0xFF7C4DFF)
+            modifier = Modifier.fillMaxWidth().height(6.dp),
+            color = MaterialTheme.colorScheme.primary
         )
 
         if (current == null) {
@@ -240,6 +242,12 @@ fun OrganizeMode(
             }
             ActionButton(Icons.Filled.Folder, "移动", Color(0xFF1565C0)) {
                 showAlbumPicker = true
+            }
+            ActionButton(
+                androidx.compose.material.icons.Icons.Filled.CloudUpload, "备份", Color(0xFF00695C)
+            ) {
+                onBackup(current)
+                advance(OrganizeAction.KEEP)
             }
             ActionButton(Icons.Filled.Favorite, "收藏", Color(0xFFAD1457)) {
                 advance(OrganizeAction.FAVORITE)

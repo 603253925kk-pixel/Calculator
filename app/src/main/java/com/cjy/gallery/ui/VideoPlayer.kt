@@ -82,14 +82,22 @@ fun formatTime(ms: Long): String {
 }
 
 /** Extracts and caches preview frames for scrubbing, Samsung-Gallery style. */
-class FrameExtractor(context: android.content.Context, uri: Uri) {
+class FrameExtractor(
+    context: android.content.Context,
+    uri: Uri,
+    headers: Map<String, String> = emptyMap()
+) {
     private val retriever = MediaMetadataRetriever()
     private val cache = LruCache<Long, Bitmap>(64)
     @Volatile private var ready = false
 
     init {
         try {
-            retriever.setDataSource(context, uri)
+            if (uri.scheme == "http" || uri.scheme == "https") {
+                retriever.setDataSource(uri.toString(), headers)
+            } else {
+                retriever.setDataSource(context, uri)
+            }
             ready = true
         } catch (e: Exception) {
             ready = false
@@ -128,17 +136,26 @@ fun VideoPlayer(
     uri: Uri,
     modifier: Modifier = Modifier,
     autoPlay: Boolean = true,
+    headers: Map<String, String> = emptyMap(),
     onFullscreen: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val player = remember(uri) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(ExoMediaItem.fromUri(uri))
-            prepare()
-            playWhenReady = autoPlay
-        }
+        val dataSourceFactory = androidx.media3.datasource.DefaultHttpDataSource.Factory()
+            .setDefaultRequestProperties(headers)
+            .setAllowCrossProtocolRedirects(true)
+        val mediaSourceFactory =
+            androidx.media3.exoplayer.source.DefaultMediaSourceFactory(context)
+                .setDataSourceFactory(dataSourceFactory)
+        ExoPlayer.Builder(context)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .build().apply {
+                setMediaItem(ExoMediaItem.fromUri(uri))
+                prepare()
+                playWhenReady = autoPlay
+            }
     }
-    val extractor = remember(uri) { FrameExtractor(context, uri) }
+    val extractor = remember(uri) { FrameExtractor(context, uri, headers) }
 
     var isPlaying by remember { mutableStateOf(autoPlay) }
     var durationMs by remember { mutableLongStateOf(0L) }
